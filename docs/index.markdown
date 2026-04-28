@@ -3,79 +3,64 @@ layout: spec
 latex: true
 ---
 
-# Lab 4: Applying Phase Kickback
+# Lab 1: Intro to Python / NumPy
 
-Submit to Autograder by 11:55 pm Thu 2/12
+Submit to Autograder by 11:55 pm Thu 1/22
 
-[Starter Code](https://eecs479.github.io/lab-4/starter_code.zip)
+[Starter Code](starter_code.zip)
 
-[Qiskit Tutorials](https://docs.quantum.ibm.com/)
+[Python Quick Reference](https://docs.python.org/3/tutorial/)
 
-## Pre-Lab Work (Not Submitted for Credit - Good prep for Exam)
+[NumPy Quick Reference](https://numpy.org/doc/stable/user/quickstart.html)
 
-It is recommended you complete these problems before working on the coding portion. They will help.
+## Assignment Overview
 
-Write out the 2 eigenstates with corresponding eigenvalues \(1\) and \(-1\) for each of the \(X\), \(Y\), and \(Z\) gates, using column representation. We recommend performing matrix-vector multiplication to convince yourself that the eigenstates are unmodified by applying these operations except by a factor of the eigenvalue.
+For this assignment, create a new Python file named `lab_1.py` and implement the functions and class methods described below.
 
-### X Gate
+Your code must pass all tests in `test.py`. The autograder confirms your score for each test case. There are no hidden test cases.
 
-### Y Gate
+## Functions
 
-### Z Gate
+### `get_scaled_identity(dim, scale)`
 
-## Measuring along different axes of the Bloch sphere
+Takes an integer `dim` and float `scale`, and returns an `np.array` representing an identity matrix of dimension `dim`, scaled by `scale`.
 
-So far, whenever we've measured a single qubit, we've said that we've been doing it along the \(Z\)-axis. This is because, on the \(Z\)-axis, \(\lvert 0\rangle\) is on the north pole of the \(Z\) axis, and \(\lvert 1\rangle\) is on the south pole. The closer a state is to the north pole on the Bloch sphere, the more likely it is we'll measure a \(0\), and the closer it is to the south pole the more likely we measure a \(1\).
+Example:
 
-Is there an equivalent way to do this, say, along the \(X\)-axis? I.e. the closer a state is to the \(\lvert +\rangle\) pole, the more likely it is we measure a \(0\), and the closer it is to the \(\lvert -\rangle\) state, the more likely we measure a \(1\)?
+`get_scaled_identity(2, 4) -> [[4, 0], [0, 4]]`
 
-You implemented a way to do this in lab 2, by applying an \(H\) gate first, and then "measuring along the \(Z\)-axis" like normal. This works because \(H\) maps \(\lvert +\rangle\) to \(\lvert 0\rangle\) and \(\lvert -\rangle\) to \(\lvert 1\rangle\). But phase kickback allows us to do this directly on the original state, as long as we have an extra qubit. This strategy will be advantageous later, as we can measure more general properties of a state with fewer gates.
+### `is_unitary(matrix)`
 
-To better understand how this works, answer the next couple of problems on this circuit.
+Takes an `np.array` and returns `True` or `False` based on whether the matrix is unitary (i.e., the conjugate transpose multiplied by the matrix equals the identity matrix).
 
-![Circuit1](assets/images/circ1.png)
+Example:
 
-What will we measure if \(q_1\) is initialized to \(\lvert +\rangle\) and \(q_0\) is initialized to \(\lvert +\rangle\)?
+`is_unitary(1/np.sqrt(2) * np.array([[1, 1], [1, -1]])) -> True`
 
-What if \(q_1\) is initialized to \(\lvert -\rangle\)?
+### `add_global_phase(vector, angle)`
 
-An arbitrary state is of course going to be something other than \(\lvert +\rangle\) or \(\lvert -\rangle\). But, as we discussed in lecture, \(\lvert +\rangle\) and \(\lvert -\rangle\) are orthogonal states. This means we can choose to represent any arbitrary state as scaled versions of these two states, rather than scaled versions of \(\lvert 0\rangle\) and \(\lvert 1\rangle\).
+Takes an `np.array` and float `angle`, and returns a modified array with every element multiplied by a phase of \(e^{i \cdot angle}\).
 
-What is the state \(\sqrt{1/4}\lvert 0\rangle + \sqrt{3/4}\lvert 1\rangle\) expressed as a scaled sum of \(\lvert +\rangle\) and \(\lvert -\rangle\)? You can leave it approximated up to the nearest hundredth. (Try setting the coefficients for \(\lvert +\rangle\) and \(\lvert -\rangle\) as variables \(a\) and \(b\), expanding each \(\lvert +\rangle\) and \(\lvert -\rangle\) into the \(\lvert 0\rangle\) and \(\lvert 1\rangle\) basis, and solving for \(a\) and \(b\).)
+Example:
 
-Let's say that our qubit is in the state \(a\lvert +\rangle + b\lvert -\rangle\). While this state is not an eigenstate of the \(X\) operation, it is a superposition of two eigenstates: \(\lvert +\rangle\) and \(\lvert -\rangle\). We can see how each of these states evolves with phase kickback in our controlled-\(X\) circuit.
+`add_global_phase(np.identity(2), np.pi/2) -> np.array([[1j, 0], [0, 1j]])`
 
-![Circuit1](assets/images/circ2.png)
+## `VectorContainer` Class
 
-If \(q_1 = a\lvert +\rangle + b\lvert -\rangle\), and \(q_0 = \lvert +\rangle\), then applying a CX gate (with \(q_0\) as control and \(q_1\) as target) maps our combined state to:
+`VectorContainer` is a class that maintains a set of `np.array` objects.
 
-$$\lvert q_1 q_0\rangle = a\lvert ++\rangle + b\lvert --\rangle$$
+It is initialized to be empty, but arrays can be added with `VectorContainer.add_vector(name, vector)`, where `name` is a string identifier.
 
-(since the "\(+\)" part of \(q_1\) kicks back a phase of \(+1\), leaving the control unmodified, and the "\(-\)" part kicks back a phase of \(-1\), changing the target to \(\lvert -\rangle\)).
+### `VectorContainer.get_vector(name)`
 
-Applying an \(H\) gate to \(q_0\) maps it to:
+Returns the `np.array` associated with `name`. Behavior is undefined if `name` is not present in the container.
 
-$$\lvert q_1 q_0\rangle = a\lvert +0\rangle + b\lvert -1\rangle$$
+### `VectorContainer.multiply_all(matrix)`
 
-and if we measure \(q_0\), we'll get a "\(0\)" with probability \(\lvert a\rvert^2\), and "\(1\)" with probability \(\lvert b\rvert^2\). This is effectively measuring along the \(X\)-axis: we measured a \(0\) vs \(1\) based on how close the states were to the \(\lvert +\rangle\) and \(\lvert -\rangle\) poles.
+Modifies every `np.array` in the container by left-multiplying by the provided `matrix`.
 
-We can generalize this to any axis. To measure a particular axis:
+### `VectorContainer.get_largest_mag()`
 
-1. Identify the states which act as the two poles of the axis
-2. Identify which gate these two states act as eigenstates for, with eigenvalues \(+1\) / \(-1\).
-3. Create a controlled version of that gate in which the control qubit is initialized to \(\lvert +\rangle\) and the target qubit is what we're trying to measure.
-4. After the controlled gate, apply the \(H\) gate to the control qubit
-5. Measure the control qubit. If it's a \(0\), it means we have measured the qubit in the \(+1\) eigenstate; if we measure a \(1\), it means we have measured the qubit in the \(-1\) eigenstate.
+Searches the container for the `np.array` with the largest magnitude and returns that magnitude.
 
-Here are the circuits for the \(X\), \(Y\), and \(Z\) axis (note the controlled-\(Z\) gate is represented as a single line). We're assuming \(q_0\) is initialized to \(\lvert 0\rangle\), and \(q_1\) is the qubit we're trying to measure along the particular axis. Do they make sense?
-
-![Circuit1](assets/images/circ3.png)
-
-
-## Autograder Portion
-
-For the lab component, you will re-implement the functions from lab 2 to estimate the \(X\), \(Y\), and \(Z\) components of the Bloch sphere. However, now you will take in a circuit with 2 qubits, 1 classical bit, and the most significant qubit is in an unknown state. The least significant qubit is in state \(\lvert 0\rangle\).
-
-You should measure the qubits along the specific axis by sandwiching a single controlled gate (with the unknown qubit as the target) between two \(H\) gates on the control qubit, and finally measuring the control qubit. You should get the same results as lab 2.
-
-**Useful Qiskit methods:** `cx`, `cy`, `cz`
+If the container is empty, raise `VectorContainer.EmptyContainer`, which is a subtype of `Exception`.
